@@ -7,7 +7,14 @@ authors = [
     { name = "David Mihai Petreus", email = "davidmihaipetreus@gmail.com" }
 ]
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "datasets>=5.2.0",
+    "numpy>=2.4.6",
+    "pyyaml>=6.0.4",
+    "tokenizers>=0.23.3",
+    "torch>=2.15.0",
+    "tqdm>=4.70.1",
+]
 
 [project.scripts]
 slm = "slm:main"
