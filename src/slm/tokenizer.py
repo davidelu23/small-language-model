@@ -1,3 +1,4 @@
+import numpy as np
 import torch
 from torch import nn
 import torch.nn.functional as F
@@ -41,12 +42,24 @@ def decode(code) -> str:
     return ''.join([itos[x] for x in code])
 
 def get_batch(split):
-    split_data = train_data if split == "train" else test_data
+    split_data = train_data if split == "train" else val_data
     length = len(split_data)
     start = torch.randint(length - context_size, (batch_size, ))
     xs = torch.stack([split_data[i:i+context_size] for i in start])
     ys = torch.stack([split_data[i+1:i+context_size+1] for i in start])
     return xs, ys
+
+@torch.no_grad()
+def estimate_loss():
+    out = {}
+    for split in ["train", "val"]:
+        losses = []
+        for _ in range(eval_iters):
+            xv, yv = get_batch(split)
+            _ , loss = model(xv, yv)
+            losses.append(loss.item())
+        out[split] = np.mean(losses)
+    return out["train"], out["val"]
 
 if __name__ == "__main__":
     text = read()
@@ -56,13 +69,30 @@ if __name__ == "__main__":
     stoi = {value : key for (key, value) in enumerate(chars)}
     data = torch.tensor(encode(text), dtype=torch.long)
     n = int(0.9 * len(data))
-    train_data, test_data = data[:n], data[n:]
+    train_data, val_data = data[:n], data[n:]
 
     context_size = 10
-    batch_size = 10
-    max_new_tokens = 10
+    batch_size = 32
+    max_new_tokens = 300
+    eval_iters = 200
     x, y = get_batch("train")
     model = BigramModel(vocab_size)
     logits, loss = model(x, y)
-    out = model.generate(x, max_new_tokens)
-    print(decode(out[1]))
+
+    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
+    steps = 5000
+    print(loss)
+    for i in range(steps):
+        if i % 500 == 0:
+            print(f"step {i}/{steps}, {estimate_loss()}")
+        x, y = get_batch("train")
+        logits, loss = model(x, y)
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+    print(loss)
+
+    start = torch.zeros((1, 1), dtype=torch.long)
+    out = model.generate(start, max_new_tokens)
+    for i in range(len(out)):
+        print(decode(out[i]))
