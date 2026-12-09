@@ -50,7 +50,7 @@ def get_batch(split):
     return xs, ys
 
 @torch.no_grad()
-def estimate_loss():
+def estimate_loss(model):
     out = {}
     for split in ["train", "val"]:
         losses = []
@@ -84,7 +84,8 @@ if __name__ == "__main__":
     print(loss)
     for i in range(steps):
         if i % 500 == 0:
-            print(f"step {i}/{steps}, {estimate_loss()}")
+            train_loss, val_loss = estimate_loss(model)
+            print(f"step {i}: train {train_loss:.3f}, val {val_loss:.3f}")
         x, y = get_batch("train")
         logits, loss = model(x, y)
         optimizer.zero_grad()
