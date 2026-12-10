@@ -6,7 +6,8 @@ dist/
 wheels/
 *.egg-info
 .idea/
-data/
+data/*
+!data/.gitkeep
 checkpoints/
 
 # Virtual environments
